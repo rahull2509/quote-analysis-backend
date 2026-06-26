@@ -1,0 +1,46 @@
+// -------------------------------------------------
+// Prisma Schema — Quote Analysis Backend
+// -------------------------------------------------
+// SQLite for local dev. Swap datasource to postgresql
+// for production — zero model changes required.
+// -------------------------------------------------
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model QuoteRequest {
+  id             String           @id @default(uuid())
+  customer       String
+  project        String
+  status         String           @default("DRAFT")
+  estimatedValue Float
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  analyses       AnalysisResult[]
+
+  @@index([status])
+  @@index([customer])
+  @@index([createdAt])
+  @@map("quote_requests")
+}
+
+model AnalysisResult {
+  id           String   @id @default(uuid())
+  quoteId      String
+  risk         String
+  confidence   Float
+  missingItems String   @default("[]") // JSON-serialized string array
+  analyzedAt   DateTime @default(now())
+
+  quote        QuoteRequest @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+
+  @@index([quoteId])
+  @@map("analysis_results")
+}

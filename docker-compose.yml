@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  # ---- Quote Analysis API ----
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: quote-analysis-api
+    ports:
+      - '3000:3000'
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: 'file:./dev.db'
+      FASTAPI_BASE_URL: http://fastapi-mock:8000
+      FASTAPI_TIMEOUT: 5000
+      FASTAPI_RETRY_ATTEMPTS: 3
+      LOG_LEVEL: info
+      LOG_DIR: logs
+    depends_on:
+      fastapi-mock:
+        condition: service_started
+    volumes:
+      - api-data:/app/src/prisma
+      - api-logs:/app/logs
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'wget', '--no-verbose', '--tries=1', '--spider', 'http://localhost:3000/health']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  # ---- FastAPI Mock Service ----
+  # Simple Node.js mock that simulates the /analyze endpoint.
+  # Replace with the real FastAPI container in production.
+  fastapi-mock:
+    build:
+      context: ./fastapi-mock
+      dockerfile: Dockerfile
+    container_name: fastapi-mock
+    ports:
+      - '8000:8000'
+    restart: unless-stopped
+
+volumes:
+  api-data:
+  api-logs:
